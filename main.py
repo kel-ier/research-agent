@@ -1,8 +1,9 @@
 import ollama
 import json
-from tools import search_papers
+from tools import search_papers, read_paper
 available_tools = {
-    "search_papers":search_papers
+    "search_papers":search_papers,
+    "read_paper": read_paper
 }
 messages = [
     {"role": "system", "content": """
@@ -17,19 +18,24 @@ messages = [
     no other response is required
     Do not fabricate papers
     use only papers provided by the tool
-    do not include any explanation, only the output mentioned above
+    if the user requests "another" paper or a new set of 'n' papers, call the search paper function with max res set to number of previous papers plus m. Then, return only the last m results. 
+    if asked to summarize the paper, display the result in readable paragraphs 
     /no_think
     """}
 
 ]
 tools = list(available_tools.values())
 while(True):
-    messages.append({"role": "user","content":input("Query: ")})
+    query = input("Query: ")
+    if(query == "quit"):
+        break
+    messages.append({"role": "user","content":query})
     response = ollama.chat(
         model = "qwen3:4b-instruct",
         messages = messages,
         tools = tools,
-        think=False
+        think=False,
+        options={"num_ctx": 16384}
     )
     messages.append(response.message)
     for call in response.message.tool_calls or []:
@@ -41,7 +47,7 @@ while(True):
             messages.append({
                 "role": "tool",
                 "tool_name": name,
-                "content": json.dumps(result)
+                "content": result if isinstance(result, str) else json.dumps(result)
             })
     if not response.message.tool_calls:
         break
@@ -49,6 +55,7 @@ while(True):
         model = "qwen3:4b-instruct",
         messages=messages,
         think=False,
+        options={"num_ctx": 16384}
     )
 
     print(response.message.content)

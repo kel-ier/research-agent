@@ -24,14 +24,28 @@ def search_papers(query :str, max_res : int = 5)->(list):
             "published": str(paper.published.date()),
             "url": paper.entry_id
         })
-    return papers;
+    return papers
 
+def read_paper(url: str) -> str:
+    """
+    Retrieve the full text of an arXiv paper for summarisation. Use when asked to summarize a paper.
 
-if __name__ == "__main__":
-    results = search_papers("GPU scheduling", 3)
+    Args:
+        url: The arXiv URL of the paper.
+    """
+    import requests
+    from io import BytesIO
+    from pypdf import PdfReader
 
-    for paper in results:
-        print(paper["title"])
-        print(paper["published"])
-        print(paper["url"])
-        print()
+    pdf_url = url.replace("/abs/", "/pdf/")
+
+    response = requests.get(pdf_url, timeout=30)
+    response.raise_for_status()
+
+    reader = PdfReader(BytesIO(response.content))
+
+    text = ""
+    for page in reader.pages:
+        text += (page.extract_text() or "") + "\n"
+
+    return text
