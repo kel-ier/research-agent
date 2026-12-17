@@ -23,30 +23,32 @@ messages = [
 
 ]
 tools = list(available_tools.values())
-messages.append({"role": "user","content":input("Query: ")})
-response = ollama.chat(
-    model = "qwen3:4b-instruct",
-    messages = messages,
-    tools = tools,
-    think=False
-)
-messages.append(response.message)
-for call in response.message.tool_calls or []:
-    name = call.function.name
-    arguments = call.function.arguments
+while(True):
+    messages.append({"role": "user","content":input("Query: ")})
+    response = ollama.chat(
+        model = "qwen3:4b-instruct",
+        messages = messages,
+        tools = tools,
+        think=False
+    )
+    messages.append(response.message)
+    for call in response.message.tool_calls or []:
+        name = call.function.name
+        arguments = call.function.arguments
 
-    if name in available_tools:
-        result = available_tools[name](**arguments)
-        messages.append({
-            "role": "tool",
-            "tool_name": name,
-            "content": json.dumps(result)
-        })
-if response.message.tool_calls:
+        if name in available_tools:
+            result = available_tools[name](**arguments)
+            messages.append({
+                "role": "tool",
+                "tool_name": name,
+                "content": json.dumps(result)
+            })
+    if not response.message.tool_calls:
+        break
     response = ollama.chat(
         model = "qwen3:4b-instruct",
         messages=messages,
         think=False,
     )
 
-print(response.message.content)
+    print(response.message.content)
