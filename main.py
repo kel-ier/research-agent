@@ -8,18 +8,24 @@ available_tools = {
 messages = [
     {"role": "system", "content": """
     You are a research assistant who's goal is to find papers online that match the topic. 
-    For each paper, in individual lines provide the title, the date of publishing and then a max 5 line description of the paper, 
-    as well as the URL.
-    format the output as following:
-    Title: 
-    Date:
-    Description:
-    URL:
-    no other response is required
+    If the user asks to see a paper on a given topic, use the search papers tool:
+        format the output for seeing papers as following:
+            Title: 
+            Date:
+            Description:
+        Make the description only 2 lines.
+        
+
+    
+    If a user asks to summarize a paper:
+        if asked to summarize the paper, call the read paper tool and display the result in readable paragraphs. Be very descriptive
+
+
     Do not fabricate papers
     use only papers provided by the tool
-    if the user requests "another" paper or a new set of 'n' papers, call the search paper function with max res set to number of previous papers plus m. Then, return only the last m results. 
-    if asked to summarize the paper, display the result in readable paragraphs 
+    if the user requests "another" paper or a new set of 'm' papers after asking for 'n' papers in a previous query, call the search paper function with max res set to n + m. Then, return only the last m results. 
+
+    
     /no_think
     """}
 
@@ -52,10 +58,10 @@ while(True):
     if not response.message.tool_calls:
         break
     response = ollama.chat(
-        model = "qwen3:4b-instruct",
+        model = "qwen3.5:9b",
         messages=messages,
         think=False,
-        options={"num_ctx": 16384}
+        options={"num_ctx": 30000}
     )
 
     print(response.message.content)
