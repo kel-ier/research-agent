@@ -18,7 +18,9 @@ messages = [
 
     
     If a user asks to summarize a paper:
-        if asked to summarize the paper, call the read paper tool and display the result in readable paragraphs. Be very descriptive
+        Check previous response to find the available papers, based on the user's message copy the URL from the response and pass as arguent to read_paper
+        you will receive the paper as text from the tool. Summarize this paper in multiple paragraphs and be descriptive.
+        
 
 
     Do not fabricate papers
