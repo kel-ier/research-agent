@@ -13,6 +13,7 @@ messages = [
             Title: 
             Date:
             Description:
+            URL:
         Make the description only 2 lines.
         
 
@@ -20,30 +21,31 @@ messages = [
     If a user asks to summarize a paper:
         Check previous response to find the available papers, based on the user's message copy the URL from the response and pass as arguent to read_paper
         you will receive the paper as text from the tool. Summarize this paper in multiple paragraphs and be descriptive.
-        
+    
 
 
     Do not fabricate papers
     use only papers provided by the tool
     if the user requests "another" paper or a new set of 'm' papers after asking for 'n' papers in a previous query, call the search paper function with max res set to n + m. Then, return only the last m results. 
 
-    
+    engage in normal conversation as required in other cases 
     /no_think
     """}
 
 ]
 tools = list(available_tools.values())
 while(True):
-    query = input("Query: ")
-    if(query == "quit"):
+    query = input("Query: ").strip()
+    if query.lower() == "quit":
         break
     messages.append({"role": "user","content":query})
     response = ollama.chat(
-        model = "qwen3:4b-instruct",
+        model = "qwen3.5:9b",
         messages = messages,
         tools = tools,
         think=False,
-        options={"num_ctx": 16384}
+        options={"num_ctx": 16384},
+        keep_alive="2m"
     )
     messages.append(response.message)
     for call in response.message.tool_calls or []:
@@ -58,12 +60,15 @@ while(True):
                 "content": result if isinstance(result, str) else json.dumps(result)
             })
     if not response.message.tool_calls:
-        break
+        print(response.message.content)
+        continue
     response = ollama.chat(
         model = "qwen3.5:9b",
         messages=messages,
         think=False,
-        options={"num_ctx": 30000}
+        options={"num_ctx": 30000},
+        keep_alive="2m"
     )
 
+    messages.append(response.message)
     print(response.message.content)
